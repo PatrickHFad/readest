@@ -394,7 +394,7 @@ export const DEFAULT_BOOK_FONT: BookFont = {
   ignorePublisherFonts: [],
   defaultFont: 'Serif',
   defaultCJKFont: 'LXGW WenKai GB Screen',
-  defaultFontSize: 16,
+  defaultFontSize: 18,
   minimumFontSize: 8,
   fontWeight: 400,
 };
@@ -410,7 +410,7 @@ export const DEFAULT_BOOK_LAYOUT: BookLayout = {
   compactMarginRightPx: 16,
   gapPercent: 5,
   columnGapPx: 0,
-  scrolled: false,
+  scrolled: true,
   scrolledDirection: 'vertical',
   webtoonMode: false,
   lockHorizontalPan: false,
@@ -444,7 +444,7 @@ export const DEFAULT_BOOK_LANGUAGE: BookLanguage = {
 export const DEFAULT_BOOK_STYLE: BookStyle = {
   zoomLevel: 100,
   paragraphMargin: 0.6,
-  lineHeight: 1.4,
+  lineHeight: 1.7,
   wordSpacing: 0,
   letterSpacing: 0,
   textIndent: 0,
@@ -485,7 +485,7 @@ export const DEFAULT_BOOK_STYLE: BookStyle = {
 export const DEFAULT_MOBILE_VIEW_SETTINGS: Partial<ViewSettings> = {
   fullJustification: false,
   animated: true,
-  defaultFont: 'Sans-serif',
+  defaultFont: 'Serif',
   disableDoubleClick: true,
   spreadMode: 'none',
 };

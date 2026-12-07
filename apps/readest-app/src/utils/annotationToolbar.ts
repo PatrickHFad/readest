@@ -28,6 +28,7 @@ export const ALL_ANNOTATION_TOOL_TYPES: AnnotationToolType[] = [
   'share',
   'shareqr',
   'quotecard',
+  'discuss',
 ];
 
 // Default toolbar: the eight pre-existing tools in their original order.
@@ -47,6 +48,7 @@ export const DEFAULT_ANNOTATION_TOOLBAR_ITEMS: AnnotationToolType[] = [
   'translate',
   'tts',
   'proofread',
+  'discuss',
 ];
 
 const isTool = (item: AnnotationToolbarItem): item is AnnotationToolType => item !== 'separator';

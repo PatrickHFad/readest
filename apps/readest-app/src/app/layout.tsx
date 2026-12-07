@@ -7,21 +7,21 @@ import Providers from '@/components/Providers';
 
 import '../styles/globals.css';
 
-const url = 'https://web.readest.com/';
+const url = 'https://readpro-app.vercel.app/';
 // What search results show for web.readest.com, so it names what people search
 // for. The installed apps set their own window titles, and the reader replaces
 // this with the book's title.
-const title = 'Readest Web — Free Online EPUB Reader';
+const title = 'ReadPro — Leitura e estudo';
 const description =
-  'Read EPUB, PDF and other ebooks in your browser with Readest: free, no install, ' +
-  'with highlights, notes and read aloud. Syncs with the Readest apps.';
+  'Leia e estude seus livros em EPUB e PDF, com grifos, notas, leitura em voz alta ' +
+  'e discussão de trechos. Baseado no Readest, de código aberto.';
 const previewImage = 'https://cdn.readest.com/images/open_graph_preview_read_now.png';
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
   title: {
     default: title,
-    template: '%s | Readest',
+    template: '%s | ReadPro',
   },
   description,
   generator: 'Next.js',
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'Readest',
+    title: 'ReadPro',
     statusBarStyle: 'default',
   },
   openGraph: {
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',
-    'twitter:domain': 'web.readest.com',
+    'twitter:domain': 'readpro-app.vercel.app',
     'twitter:url': url,
   },
 };

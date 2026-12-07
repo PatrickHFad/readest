@@ -1,10 +1,10 @@
 {
-  "name": "Readest",
-  "short_name": "Readest",
+  "name": "ReadPro",
+  "short_name": "ReadPro",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "description": "Readest is an open-source eBook reader supporting EPUB, PDF, and sync across devices.",
+  "description": "ReadPro: leitura e estudo de livros, baseado no Readest (código aberto).",
   "icons": [
     {
       "src": "/icon.png",

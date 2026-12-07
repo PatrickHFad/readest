@@ -4,7 +4,7 @@ import { FiCopy } from 'react-icons/fi';
 import { FiLink } from 'react-icons/fi';
 import { FiShare } from 'react-icons/fi';
 import { MdQrCode2 } from 'react-icons/md';
-import { FiImage } from 'react-icons/fi';
+import { FiImage, FiMessageCircle } from 'react-icons/fi';
 import { PiHighlighterFill } from 'react-icons/pi';
 import { LuBookA, LuBookOpenText, LuBookPlus, LuScanSearch, LuSparkles } from 'react-icons/lu';
 import { BsPencilSquare } from 'react-icons/bs';
@@ -143,6 +143,13 @@ export const annotationToolButtons = createAnnotationToolButtons([
     label: _('Quote Card'),
     tooltip: _('Create a quote card image from the selection'),
     Icon: FiImage,
+  },
+  {
+    type: 'discuss',
+    label: _('Discutir'),
+    tooltip: _('Comentar o trecho com outros leitores'),
+    Icon: FiMessageCircle,
+    quickAction: true,
   },
 ]);
 

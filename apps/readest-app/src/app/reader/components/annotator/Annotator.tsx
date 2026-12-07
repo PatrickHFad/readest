@@ -131,6 +131,8 @@ import ExportMarkdownDialog from './ExportMarkdownDialog';
 import Dialog from '@/components/Dialog';
 import { getQRCodeDataUrl } from '@/components/settings/integrations/QRCode';
 import QuoteCardDialog from './QuoteCardDialog';
+import DiscussionDialog, { type DiscussionTarget } from './DiscussionDialog';
+import { getDiscussionBookKey } from '@/utils/discussion';
 import type { QuoteCardColors, QuoteCardFont } from '@/utils/quoteCard';
 import { getFontFamilies } from '@/utils/style';
 import type { QuoteCardContent } from '@/utils/quoteCardRenderer';
@@ -323,6 +325,7 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
   const [externalDragPoint, setExternalDragPoint] = useState<Point | null>(null);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [selectionQRCode, setSelectionQRCode] = useState<string | null>(null);
+  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(null);
   const [quoteCard, setQuoteCard] = useState<{
     content: QuoteCardContent;
     readerColors: QuoteCardColors;
@@ -1890,6 +1893,20 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     });
   };
 
+  const handleDiscuss = () => {
+    if (!selection?.text) return;
+    const { book } = bookData;
+    const target: DiscussionTarget = {
+      bookKey: getDiscussionBookKey(book?.title, book?.author),
+      bookHash: book?.hash,
+      bookTitle: book?.title,
+      cfi: selection.cfi,
+      quote: selection.text.trim(),
+    };
+    handleDismissPopupAndSelection();
+    setDiscussion(target);
+  };
+
   const handleCloseQuoteCard = () => {
     if (quoteCard?.content.coverUrl) URL.revokeObjectURL(quoteCard.content.coverUrl);
     setQuoteCard(null);
@@ -3061,6 +3078,8 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
         return { tooltipText: _(label), Icon, onClick: handleShareQR };
       case 'quotecard':
         return { tooltipText: _(label), Icon, onClick: () => void handleQuoteCard() };
+      case 'discuss':
+        return { tooltipText: _(label), Icon, onClick: handleDiscuss };
       default:
         return null;
     }
@@ -3302,6 +3321,17 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
             className='min-h-0 min-w-0 flex-1 object-contain'
           />
         </Dialog>
+      )}
+      {discussion && (
+        <DiscussionDialog
+          isOpen
+          target={discussion}
+          onGoTo={(cfi) => {
+            setDiscussion(null);
+            getView(bookKey)?.goTo(cfi);
+          }}
+          onClose={() => setDiscussion(null)}
+        />
       )}
       {quoteCard && (
         <QuoteCardDialog
