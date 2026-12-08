@@ -50,11 +50,11 @@ describe('viewPagination scrolling overlap', () => {
     expect(view.prev).toHaveBeenCalledWith(SIZE - 100);
   });
 
-  test('reflowable ignores the overlap (line snapping keeps the lines whole)', () => {
+  test('reflowable ignores the overlap and advances two thirds of the view', () => {
     const view = makeView('reflowable');
     viewPagination(view as unknown as FoliateView, viewSettings, 'down');
-    expect(view.next).toHaveBeenCalledWith(SIZE);
+    expect(view.next).toHaveBeenCalledWith(Math.round(SIZE * 0.66));
     viewPagination(view as unknown as FoliateView, viewSettings, 'up');
-    expect(view.prev).toHaveBeenCalledWith(SIZE);
+    expect(view.prev).toHaveBeenCalledWith(Math.round(SIZE * 0.66));
   });
 });

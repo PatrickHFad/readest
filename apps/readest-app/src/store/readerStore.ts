@@ -454,7 +454,12 @@ export const useReaderStore = create<ReaderStore>((set, get) => ({
             syncing: false,
             gridInsets: null,
             previewMode: false,
-            viewSettings: { ...globalViewSettings, ...configViewSettings },
+            // ReadPro: livro de texto sempre abre em rolagem.
+            viewSettings: {
+              ...globalViewSettings,
+              ...configViewSettings,
+              ...(isFixedLayout ? {} : { scrolled: true }),
+            },
           },
         },
       }));

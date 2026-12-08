@@ -40,6 +40,8 @@ export interface Context {
   isIOSApp?: boolean;
 }
 
+const READPRO_DEFAULTS_KEY = 'readpro.readingDefaults.v1';
+
 export function getDefaultViewSettings(ctx: Context): ViewSettings {
   return {
     ...DEFAULT_BOOK_LAYOUT,
@@ -163,6 +165,14 @@ export async function loadSettings(ctx: Context): Promise<SystemSettings> {
     ...getDefaultViewSettings(ctx),
     ...settings.globalViewSettings,
   };
+  // ReadPro: leitura em rolagem, com parada entre capítulos, como padrão.
+  // Aplicado uma vez por aparelho, por cima do que estava salvo antes.
+  if (typeof localStorage !== 'undefined' && !localStorage.getItem(READPRO_DEFAULTS_KEY)) {
+    settings.globalViewSettings.scrolled = true;
+    settings.globalViewSettings.noContinuousScroll = true;
+    localStorage.setItem(READPRO_DEFAULTS_KEY, '1');
+    await saveSettings(ctx.fs, settings);
+  }
   settings.aiSettings = {
     ...DEFAULT_AI_SETTINGS,
     ...settings.aiSettings,

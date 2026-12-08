@@ -243,7 +243,9 @@ export const viewPagination = (
     // Overlap is a fixed-layout (PDF) setting: reflowable turns snap to whole
     // lines below, which already keeps the cut line on the next view.
     const scrollingOverlap = isFixedLayout ? viewSettings.scrollingOverlap : 0;
-    const distance = size - scrollingOverlap;
+    // ReadPro: em livro de texto, o toque avança 2/3 da tela, para o olho
+    // não perder a linha em que estava.
+    const distance = isFixedLayout ? size - scrollingOverlap : Math.round(size * 0.66);
     switch (mode) {
       case 'section':
         if (side === 'left' || side === 'up') {

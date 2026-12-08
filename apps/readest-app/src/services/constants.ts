@@ -414,7 +414,8 @@ export const DEFAULT_BOOK_LAYOUT: BookLayout = {
   scrolledDirection: 'vertical',
   webtoonMode: false,
   lockHorizontalPan: false,
-  noContinuousScroll: false,
+  // ReadPro: cada capítulo para no fim; puxar a tela leva ao próximo.
+  noContinuousScroll: true,
   disableClick: false,
   disableSwipe: false,
   disablePullDownToBookmark: false,
