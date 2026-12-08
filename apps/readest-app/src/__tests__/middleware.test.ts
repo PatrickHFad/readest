@@ -54,11 +54,17 @@ describe('middleware cross-origin isolation headers', () => {
   });
 
   it('keeps the stricter require-corp on every other document route', () => {
-    expect(coep('/')).toBe('require-corp');
     expect(coep('/library')).toBe('require-corp');
     // Must not be caught by a naive startsWith('/s').
     expect(coep('/settings')).toBe('require-corp');
     expect(coep('/search')).toBe('require-corp');
+  });
+
+  it('ReadPro: Hoje allows external video thumbnails; /videos drops COEP for the player', () => {
+    expect(coep('/')).toBe('credentialless');
+    expect(coep('/hoje')).toBe('credentialless');
+    expect(coep('/videos')).toBeNull();
+    expect(coep('/trilhas')).toBe('require-corp');
   });
 
   it('always pairs COOP same-origin on document responses', () => {

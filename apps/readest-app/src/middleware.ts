@@ -68,8 +68,17 @@ export function middleware(request: NextRequest) {
   // subresources, letting the cover load with no client-side change. Every other
   // route keeps the stricter require-corp.
   const path = request.nextUrl.pathname;
-  const coep = path === '/s' || path.startsWith('/s/') ? 'credentialless' : 'require-corp';
-  response.headers.set('Cross-Origin-Embedder-Policy', coep);
+  // ReadPro: /videos embeds the YouTube/TED player, which no COEP mode lets in
+  // on every browser, so that page drops isolation; it is a full-page load
+  // (the tab bar uses plain links), so other pages keep theirs. The Hoje screen
+  // shows external video thumbnails, which credentialless allows.
+  if (path === '/videos') return response;
+  const credentialless =
+    path === '/s' || path.startsWith('/s/') || path === '/' || path === '/hoje';
+  response.headers.set(
+    'Cross-Origin-Embedder-Policy',
+    credentialless ? 'credentialless' : 'require-corp',
+  );
   return response;
 }
 

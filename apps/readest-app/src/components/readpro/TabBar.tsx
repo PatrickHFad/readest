@@ -1,7 +1,6 @@
 'use client';
 
 import clsx from 'clsx';
-import Link from 'next/link';
 import { MdHome, MdMenuBook, MdOndemandVideo, MdRoute } from 'react-icons/md';
 
 export type ReadProTab = 'hoje' | 'livros' | 'videos' | 'trilhas';
@@ -13,7 +12,10 @@ const TABS: { key: ReadProTab; label: string; href: string; Icon: typeof MdHome 
   { key: 'trilhas', label: 'Trilhas', href: '/trilhas', Icon: MdRoute },
 ];
 
-/** Barra de baixo do ReadPro, igual em todas as telas principais. */
+/**
+ * Barra de baixo do ReadPro. Links comuns (carga completa da página), porque
+ * cada tela tem regras de isolamento diferentes (o player de vídeo exige).
+ */
 const ReadProTabBar: React.FC<{ active: ReadProTab }> = ({ active }) => (
   <nav
     aria-label='ReadPro'
@@ -21,7 +23,7 @@ const ReadProTabBar: React.FC<{ active: ReadProTab }> = ({ active }) => (
     style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
   >
     {TABS.map(({ key, label, href, Icon }) => (
-      <Link
+      <a
         key={key}
         href={href}
         aria-current={key === active ? 'page' : undefined}
@@ -32,7 +34,7 @@ const ReadProTabBar: React.FC<{ active: ReadProTab }> = ({ active }) => (
       >
         <Icon size={24} />
         {label}
-      </Link>
+      </a>
     ))}
   </nav>
 );

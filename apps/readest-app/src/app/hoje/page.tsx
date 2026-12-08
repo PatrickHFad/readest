@@ -7,7 +7,6 @@ import ReadProTabBar from '@/components/readpro/TabBar';
 import { useStudy } from '@/components/readpro/useStudy';
 import { useEnv } from '@/context/EnvContext';
 import type { Book } from '@/types/book';
-import { navigateToReader } from '@/utils/nav';
 import {
   MAX_ACTIVE,
   countActive,
@@ -54,16 +53,17 @@ export default function HojePage() {
   const openBook = async (book: Book | undefined) => {
     if (!book) return flash('Esse livro não está neste aparelho. Abra pela estante.');
     const appService = await envConfig.getAppService();
-    if (await appService.isBookAvailable(book)) navigateToReader(router, [book.hash]);
+    // Carga completa: o leitor precisa das próprias regras de isolamento.
+    if (await appService.isBookAvailable(book)) window.location.assign(`/reader?ids=${book.hash}`);
     else {
       flash('Baixando o livro: toque nele na estante.');
-      router.push('/library');
+      window.location.assign('/library');
     }
   };
 
   const openItem = (item: StudyItem) =>
     item.kind === 'video'
-      ? router.push(`/videos?id=${item.id}`)
+      ? window.location.assign(`/videos?id=${item.id}`)
       : openBook(bookByHash.get(item.book_hash ?? ''));
 
   const setStatus = async (item: StudyItem, status: StudyItem['status']) => {
