@@ -65,7 +65,7 @@ export const parseVideoUrl = (raw: string): VideoRef | null => {
 export const videoEmbedUrl = (item: Pick<StudyItem, 'provider' | 'video_id' | 'progress_sec'>) => {
   if (item.provider === 'youtube') {
     const start = Math.max(0, Math.floor(item.progress_sec || 0) - 3);
-    return `https://www.youtube-nocookie.com/embed/${item.video_id}?enablejsapi=1&playsinline=1&rel=0&start=${start}`;
+    return `https://www.youtube-nocookie.com/embed/${item.video_id}?enablejsapi=1&playsinline=1&rel=0&cc_load_policy=1&cc_lang_pref=pt&hl=pt&start=${start}`;
   }
   if (item.provider === 'ted') return `https://embed.ted.com/talks/${item.video_id}`;
   return null;

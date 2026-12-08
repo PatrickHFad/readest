@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BookCover from '@/components/BookCover';
 import ReadProTabBar from '@/components/readpro/TabBar';
+import SwapPanel from '@/components/readpro/SwapPanel';
 import { useStudy } from '@/components/readpro/useStudy';
 import { useEnv } from '@/context/EnvContext';
 import type { Book } from '@/types/book';
@@ -30,6 +31,7 @@ export default function HojePage() {
   const { user, items, setItems, books, loading, error, reload } = useStudy();
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [swapFor, setSwapFor] = useState<StudyItem | null>(null);
 
   const bookByHash = useMemo(() => new Map(books.map((b) => [b.hash, b])), [books]);
   const active = items.filter((i) => i.status === 'ativo');
@@ -72,11 +74,8 @@ export default function HojePage() {
       setItems((all) => all.map((i) => (i.id === item.id ? updated : i)));
       if (status === 'feito') flash('Concluído. Um lugar abriu na sua fila.');
     } catch (e) {
-      flash(
-        isQueueFull(e)
-          ? `Fila cheia: termine ou tire um dos ${MAX_ACTIVE} primeiro.`
-          : 'Não deu para salvar agora.',
-      );
+      if (isQueueFull(e)) setSwapFor(item);
+      else flash('Não deu para salvar agora.');
     }
   };
 
@@ -215,7 +214,7 @@ export default function HojePage() {
                     className='btn btn-ghost btn-sm'
                     onClick={() => setStatus(item, 'fila')}
                   >
-                    Tirar
+                    Pausar
                   </button>
                   <button
                     type='button'
@@ -284,6 +283,17 @@ export default function HojePage() {
         <div className='bg-base-content text-base-100 fixed inset-x-4 bottom-24 z-50 rounded-lg p-3 text-center text-sm'>
           {notice}
         </div>
+      )}
+      {swapFor && (
+        <SwapPanel
+          incoming={swapFor}
+          active={active}
+          onCancel={() => setSwapFor(null)}
+          onDone={(changed) => {
+            setSwapFor(null);
+            setItems((all) => all.map((i) => changed.find((c) => c.id === i.id) ?? i));
+          }}
+        />
       )}
       <ReadProTabBar active='hoje' />
     </div>

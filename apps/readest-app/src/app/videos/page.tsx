@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ReadProTabBar from '@/components/readpro/TabBar';
+import SwapPanel from '@/components/readpro/SwapPanel';
 import { useStudy } from '@/components/readpro/useStudy';
 import {
   MAX_ACTIVE,
@@ -29,6 +30,7 @@ function Player({ item, onChange }: { item: StudyItem; onChange: (i: StudyItem) 
   const frame = useRef<HTMLIFrameElement>(null);
   const [notes, setNotes] = useState(item.notes ?? '');
   const lastSaved = useRef(item.progress_sec);
+  const nowRef = useRef(item.progress_sec);
   const embed = videoEmbedUrl(item);
 
   useEffect(() => {
@@ -39,7 +41,10 @@ function Player({ item, onChange }: { item: StudyItem; onChange: (i: StudyItem) 
       try {
         const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
         const t = data?.info?.currentTime;
-        if (typeof t === 'number') current = Math.floor(t);
+        if (typeof t === 'number') {
+          current = Math.floor(t);
+          nowRef.current = current;
+        }
       } catch {
         /* mensagem de outro tipo */
       }
@@ -103,6 +108,19 @@ function Player({ item, onChange }: { item: StudyItem; onChange: (i: StudyItem) 
           Terminei
         </button>
       </div>
+      {item.provider === 'youtube' && (
+        <button
+          type='button'
+          className='btn btn-ghost btn-xs mb-1'
+          onClick={() => {
+            const t = nowRef.current;
+            const stamp = `[${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}] `;
+            setNotes((n) => `${n}${n && !n.endsWith('\n') ? '\n' : ''}${stamp}`);
+          }}
+        >
+          + Anotar neste minuto
+        </button>
+      )}
       <textarea
         className='textarea eink-bordered w-full'
         rows={4}
@@ -125,6 +143,7 @@ function VideosInner() {
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [swapFor, setSwapFor] = useState<StudyItem | null>(null);
   const videos = items.filter((i) => i.kind === 'video');
   const open = videos.find((v) => v.id === openId);
 
@@ -164,11 +183,8 @@ function VideosInner() {
     try {
       replace(await updateItem(item.id, { status }));
     } catch (e) {
-      setNotice(
-        isQueueFull(e)
-          ? `Fila cheia: termine ou tire um dos ${MAX_ACTIVE} primeiro.`
-          : 'Não deu para salvar agora.',
-      );
+      if (isQueueFull(e)) setSwapFor(item);
+      else setNotice('Não deu para salvar agora.');
     }
   };
 
@@ -270,7 +286,7 @@ function VideosInner() {
                     className='btn btn-xs eink-bordered'
                     onClick={() => setStatus(v, 'fila')}
                   >
-                    Tirar da fila
+                    Pausar
                   </button>
                 )}
               </div>
@@ -278,6 +294,17 @@ function VideosInner() {
           ))}
         </ul>
       </main>
+      {swapFor && (
+        <SwapPanel
+          incoming={swapFor}
+          active={items.filter((i) => i.status === 'ativo')}
+          onCancel={() => setSwapFor(null)}
+          onDone={(changed) => {
+            setSwapFor(null);
+            setItems((all) => all.map((i) => changed.find((c) => c.id === i.id) ?? i));
+          }}
+        />
+      )}
       <ReadProTabBar active='videos' />
     </div>
   );
