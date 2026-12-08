@@ -2,11 +2,23 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import BookCover from '@/components/BookCover';
 import ReadProTabBar from '@/components/readpro/TabBar';
 import SwapPanel from '@/components/readpro/SwapPanel';
 import { useStudy } from '@/components/readpro/useStudy';
 import { useEnv } from '@/context/EnvContext';
+import { LuBookOpen, LuCoffee, LuGraduationCap, LuMountain, LuPlay, LuPlus } from 'react-icons/lu';
+import {
+  ACCENT,
+  ACCENT_BG,
+  Card,
+  Cover,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  Progress,
+  SectionTitle,
+  Thumb,
+} from '@/components/readpro/ui';
 import type { Book } from '@/types/book';
 import {
   MAX_ACTIVE,
@@ -58,7 +70,7 @@ export default function HojePage() {
     // Carga completa: o leitor precisa das próprias regras de isolamento.
     if (await appService.isBookAvailable(book)) window.location.assign(`/reader?ids=${book.hash}`);
     else {
-      flash('Baixando o livro: toque nele na estante.');
+      flash('Esse livro está na nuvem: toque nele na estante para baixar.');
       window.location.assign('/library');
     }
   };
@@ -107,148 +119,200 @@ export default function HojePage() {
     flash('Coloque um livro ou vídeo na sua fila primeiro.');
   };
 
-  const thumb = (item: StudyItem) => {
+  const media = (item: StudyItem, w = 56) => {
     const book = item.kind === 'book' ? bookByHash.get(item.book_hash ?? '') : undefined;
-    if (book) return <BookCover book={book} className='h-16 w-11 shrink-0' />;
-    if (item.thumb)
-      return <img src={item.thumb} alt='' className='h-12 w-20 shrink-0 rounded object-cover' />;
-    return <div className='bg-base-300 h-12 w-20 shrink-0 rounded' />;
+    return book ? <Cover book={book} w={w * 0.75} /> : <Thumb src={item.thumb} w={w * 1.5} />;
   };
 
+  const progressOf = (item: StudyItem) =>
+    item.kind === 'book'
+      ? percent(bookByHash.get(item.book_hash ?? ''))
+      : item.duration_sec
+        ? Math.round((item.progress_sec / item.duration_sec) * 100)
+        : 0;
+
   const notInItems = books.filter((b) => !items.some((i) => i.book_hash === b.hash));
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const dateLabel = now.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  const SESSIONS = [
+    { min: 5, label: 'Pausa rápida', Icon: LuCoffee },
+    { min: 10, label: 'Aprender', Icon: LuGraduationCap },
+    { min: 30, label: 'Aprofundar', Icon: LuMountain },
+  ];
 
   return (
     <div className='full-height bg-base-100 text-base-content flex flex-col'>
-      <main
-        className='flex-1 overflow-y-auto px-4 pb-6'
-        style={{ paddingTop: 'max(env(safe-area-inset-top), 16px)' }}
-      >
-        <h1 className='mb-4 text-2xl font-bold'>Hoje</h1>
+      <PageShell>
+        <PageHeader
+          eyebrow={`ReadPro · ${dateLabel}`}
+          title={`${greeting}!`}
+          subtitle='Um pouco de conhecimento, todos os dias.'
+        />
 
         {!user && (
-          <button
-            type='button'
-            className='btn btn-contrast w-full'
-            onClick={() => router.push('/auth?redirect=/hoje')}
+          <EmptyState
+            Icon={LuBookOpen}
+            title='Entre na sua conta'
+            text='Sua fila, vídeos e trilhas ficam guardados nela.'
           >
-            Entrar na sua conta
-          </button>
+            <button
+              type='button'
+              className={`btn w-full border-0 ${ACCENT_BG}`}
+              onClick={() => router.push('/auth?redirect=/hoje')}
+            >
+              Entrar
+            </button>
+          </EmptyState>
         )}
 
         {(continueVideo || lastBook) && (
-          <section className='mb-6'>
-            <h2 className='text-base-content/60 mb-2 text-sm font-semibold uppercase'>Continuar</h2>
-            <button
-              type='button'
-              className='eink-bordered bg-base-200 flex w-full items-center gap-3 rounded-xl p-3 text-left'
-              onClick={() => (continueVideo ? openItem(continueVideo) : openBook(lastBook))}
-            >
-              {continueVideo ? (
-                thumb(continueVideo)
-              ) : (
-                <BookCover book={lastBook!} className='h-20 w-14 shrink-0' />
-              )}
-              <span className='min-w-0 flex-1'>
-                <span className='line-clamp-2 block font-semibold'>
+          <section className='mb-8'>
+            <SectionTitle>Continue de onde parou</SectionTitle>
+            <Card className='flex items-center gap-4'>
+              {continueVideo ? media(continueVideo, 64) : <Cover book={lastBook!} w={64} />}
+              <div className='min-w-0 flex-1'>
+                <p className='line-clamp-2 font-semibold leading-snug'>
                   {continueVideo?.title ?? lastBook?.title}
-                </span>
-                <span className='text-base-content/60 block text-sm'>
+                </p>
+                <p className='text-base-content/60 mb-2 truncate text-sm'>
                   {continueVideo
-                    ? `Vídeo · parou em ${formatMinutes(continueVideo.progress_sec) ?? '0 min'}`
-                    : `${percent(lastBook)}% lido`}
-                </span>
-              </span>
-            </button>
+                    ? (continueVideo.subtitle ?? 'Vídeo')
+                    : lastBook?.author || 'Livro'}
+                </p>
+                <Progress value={continueVideo ? progressOf(continueVideo) : percent(lastBook)} />
+                <div className='mt-3 flex items-center justify-between gap-2'>
+                  <span className='text-base-content/60 text-xs'>
+                    {continueVideo
+                      ? `Parou em ${formatMinutes(continueVideo.progress_sec) ?? '0 min'}`
+                      : `${percent(lastBook)}% concluído`}
+                  </span>
+                  <button
+                    type='button'
+                    className={`btn btn-sm border-0 ${ACCENT_BG}`}
+                    onClick={() => (continueVideo ? openItem(continueVideo) : openBook(lastBook))}
+                  >
+                    <LuPlay size={14} /> Continuar
+                  </button>
+                </div>
+              </div>
+            </Card>
           </section>
         )}
 
-        <section className='mb-6'>
-          <h2 className='text-base-content/60 mb-2 text-sm font-semibold uppercase'>Tenho</h2>
-          <div className='flex gap-2'>
-            {[5, 10, 30].map((m) => (
+        <section className='mb-8'>
+          <SectionTitle>Quanto tempo você tem?</SectionTitle>
+          <div className='grid grid-cols-3 gap-3'>
+            {SESSIONS.map(({ min, label, Icon }) => (
               <button
-                key={m}
+                key={min}
                 type='button'
-                className='btn eink-bordered flex-1'
-                onClick={() => haveMinutes(m)}
+                onClick={() => haveMinutes(min)}
+                className='eink-bordered bg-base-200 flex flex-col items-center rounded-2xl px-2 py-4 active:scale-95'
               >
-                {m} min
+                <Icon size={20} className={ACCENT} />
+                <span className='mt-2 text-2xl font-bold leading-none'>{min}</span>
+                <span className='text-base-content/60 text-xs'>minutos</span>
+                <span className='mt-1 text-xs font-medium'>{label}</span>
               </button>
             ))}
           </div>
         </section>
 
-        <section className='mb-6'>
-          <h2 className='text-base-content/60 mb-2 text-sm font-semibold uppercase'>
-            Minha fila · {active.length}/{MAX_ACTIVE}
-          </h2>
+        <section className='mb-8'>
+          <SectionTitle right={`${active.length} de ${MAX_ACTIVE} ativos`}>Minha fila</SectionTitle>
           {loading && <p className='text-base-content/60 text-sm'>Carregando…</p>}
           {error && <p className='text-error text-sm'>{error}</p>}
-          {!loading && active.length === 0 && (
-            <p className='text-base-content/60 text-sm'>
-              Vazia. Coloque até {MAX_ACTIVE} coisas para estudar agora.
-            </p>
+          {!loading && user && active.length === 0 && (
+            <EmptyState
+              Icon={LuBookOpen}
+              title='Sua fila está vazia'
+              text={`Escolha até ${MAX_ACTIVE} coisas para estudar agora. O resto espera em "Depois".`}
+            />
           )}
-          <ul className='flex flex-col gap-2'>
+          <ul className='flex flex-col gap-3'>
             {active.map((item) => (
-              <li key={item.id} className='eink-bordered bg-base-200 rounded-xl p-3'>
-                <button
-                  type='button'
-                  className='flex w-full items-center gap-3 text-left'
-                  onClick={() => openItem(item)}
-                >
-                  {thumb(item)}
-                  <span className='min-w-0 flex-1'>
-                    <span className='line-clamp-2 block font-medium'>{item.title}</span>
-                    <span className='text-base-content/60 block text-xs'>
-                      {item.kind === 'video'
-                        ? `Vídeo${item.duration_sec ? ` · ${formatMinutes(item.duration_sec)}` : ''}`
-                        : `Livro · ${percent(bookByHash.get(item.book_hash ?? ''))}%`}
-                      {item.trail ? ` · ${item.trail}` : ''}
+              <li key={item.id}>
+                <Card className='p-3'>
+                  <button
+                    type='button'
+                    className='flex w-full items-center gap-3 text-left'
+                    onClick={() => openItem(item)}
+                  >
+                    {media(item)}
+                    <span className='min-w-0 flex-1'>
+                      <span className='line-clamp-2 block font-medium leading-snug'>
+                        {item.title}
+                      </span>
+                      <span className='text-base-content/60 mb-1.5 block truncate text-xs'>
+                        {item.kind === 'video'
+                          ? ['Vídeo', formatMinutes(item.duration_sec)].filter(Boolean).join(' · ')
+                          : progressOf(item) > 0
+                            ? `Livro · ${progressOf(item)}% concluído`
+                            : 'Livro · Não iniciado'}
+                        {item.trail ? ` · ${item.trail}` : ''}
+                      </span>
+                      <Progress value={progressOf(item)} />
                     </span>
-                  </span>
-                </button>
-                <div className='mt-2 flex justify-end gap-2'>
-                  <button
-                    type='button'
-                    className='btn btn-ghost btn-sm'
-                    onClick={() => setStatus(item, 'fila')}
-                  >
-                    Pausar
                   </button>
-                  <button
-                    type='button'
-                    className='btn btn-sm btn-contrast'
-                    onClick={() => setStatus(item, 'feito')}
-                  >
-                    Terminei
-                  </button>
-                </div>
+                  <div className='mt-2 flex justify-end gap-1'>
+                    <button
+                      type='button'
+                      className='btn btn-ghost btn-xs'
+                      onClick={() => setStatus(item, 'fila')}
+                    >
+                      Pausar
+                    </button>
+                    <button
+                      type='button'
+                      className={`btn btn-ghost btn-xs ${ACCENT}`}
+                      onClick={() => setStatus(item, 'feito')}
+                    >
+                      Terminei
+                    </button>
+                  </div>
+                </Card>
               </li>
             ))}
           </ul>
           {user && (
-            <button
-              type='button'
-              className='btn btn-ghost btn-sm mt-2 w-full'
-              onClick={() => setAdding((v) => !v)}
-            >
-              + Livro da estante
-            </button>
+            <div className='mt-3 grid grid-cols-2 gap-3'>
+              <button
+                type='button'
+                className='btn eink-bordered btn-sm bg-base-200 border-0'
+                onClick={() => setAdding((v) => !v)}
+              >
+                <LuPlus size={16} /> Livro
+              </button>
+              <button
+                type='button'
+                className='btn eink-bordered btn-sm bg-base-200 border-0'
+                onClick={() => window.location.assign('/videos')}
+              >
+                <LuPlus size={16} /> Vídeo
+              </button>
+            </div>
           )}
           {adding && (
-            <ul className='bg-base-200 mt-2 max-h-72 overflow-y-auto rounded-xl'>
+            <ul className='eink-bordered bg-base-200 mt-3 max-h-72 overflow-y-auto rounded-2xl'>
               {notInItems.length === 0 && (
-                <li className='p-3 text-sm'>Todos os livros já estão na fila.</li>
+                <li className='p-4 text-sm'>Todos os livros já estão na fila.</li>
               )}
               {notInItems.map((b) => (
                 <li key={b.hash}>
                   <button
                     type='button'
-                    className='w-full p-3 text-left text-sm'
+                    className='flex w-full items-center gap-3 p-3 text-left text-sm'
                     onClick={() => addBook(b)}
                   >
-                    {b.title}
+                    <Cover book={b} w={32} />
+                    <span className='min-w-0 flex-1 truncate'>{b.title}</span>
                   </button>
                 </li>
               ))}
@@ -258,17 +322,20 @@ export default function HojePage() {
 
         {queued.length > 0 && (
           <section>
-            <h2 className='text-base-content/60 mb-2 text-sm font-semibold uppercase'>Depois</h2>
-            <ul className='flex flex-col gap-1'>
+            <SectionTitle right={`${queued.length}`}>Depois</SectionTitle>
+            <ul className='flex flex-col'>
               {queued.map((item) => (
-                <li key={item.id} className='flex items-center gap-2 py-1'>
+                <li
+                  key={item.id}
+                  className='border-base-300 flex items-center gap-2 border-b py-2 last:border-0'
+                >
                   <span className='min-w-0 flex-1 truncate text-sm'>{item.title}</span>
                   <button type='button' className='btn btn-ghost btn-xs' onClick={() => drop(item)}>
                     Apagar
                   </button>
                   <button
                     type='button'
-                    className='btn btn-xs eink-bordered'
+                    className={`btn btn-ghost btn-xs ${ACCENT}`}
                     onClick={() => setStatus(item, 'ativo')}
                   >
                     Estudar agora
@@ -278,9 +345,9 @@ export default function HojePage() {
             </ul>
           </section>
         )}
-      </main>
+      </PageShell>
       {notice && (
-        <div className='bg-base-content text-base-100 fixed inset-x-4 bottom-24 z-50 rounded-lg p-3 text-center text-sm'>
+        <div className='bg-base-content text-base-100 fixed inset-x-4 bottom-24 z-50 rounded-xl p-3 text-center text-sm'>
           {notice}
         </div>
       )}

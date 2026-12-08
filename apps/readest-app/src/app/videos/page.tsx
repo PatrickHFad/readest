@@ -5,6 +5,17 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ReadProTabBar from '@/components/readpro/TabBar';
 import SwapPanel from '@/components/readpro/SwapPanel';
 import { useStudy } from '@/components/readpro/useStudy';
+import { LuPlay, LuPlus } from 'react-icons/lu';
+import {
+  ACCENT,
+  ACCENT_BG,
+  Card,
+  Chip,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  SectionTitle,
+} from '@/components/readpro/ui';
 import {
   MAX_ACTIVE,
   addItem,
@@ -18,6 +29,24 @@ import {
   videoEmbedUrl,
   type StudyItem,
 } from '@/utils/readpro';
+
+const SUGGESTIONS = [
+  {
+    title: 'Como grandes líderes inspiram ação',
+    by: 'Simon Sinek · TED · 18 min',
+    url: 'https://www.ted.com/talks/simon_sinek_how_great_leaders_inspire_action',
+  },
+  {
+    title: 'Por dentro da mente de um procrastinador',
+    by: 'Tim Urban · TED · 14 min',
+    url: 'https://www.ted.com/talks/tim_urban_inside_the_mind_of_a_master_procrastinator',
+  },
+  {
+    title: 'O quebra-cabeça da motivação',
+    by: 'Dan Pink · TED · 18 min',
+    url: 'https://www.ted.com/talks/dan_pink_the_puzzle_of_motivation',
+  },
+];
 
 const STATUS_LABEL: Record<StudyItem['status'], string> = {
   ativo: 'Na fila',
@@ -102,7 +131,7 @@ function Player({ item, onChange }: { item: StudyItem; onChange: (i: StudyItem) 
         </a>
         <button
           type='button'
-          className='btn btn-sm btn-contrast flex-1'
+          className={`btn btn-sm flex-1 border-0 ${ACCENT_BG}`}
           onClick={() => void updateItem(item.id, { status: 'feito' }).then(onChange)}
         >
           Terminei
@@ -144,13 +173,14 @@ function VideosInner() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [swapFor, setSwapFor] = useState<StudyItem | null>(null);
+  const [filter, setFilter] = useState<'todos' | StudyItem['status']>('todos');
   const videos = items.filter((i) => i.kind === 'video');
   const open = videos.find((v) => v.id === openId);
 
   const replace = (i: StudyItem) => setItems((all) => all.map((x) => (x.id === i.id ? i : x)));
 
-  const add = async () => {
-    const ref = parseVideoUrl(link);
+  const add = async (raw = link) => {
+    const ref = parseVideoUrl(raw);
     if (!ref) return setNotice('Cole um link do YouTube ou do TED.');
     if (videos.some((v) => v.video_id === ref.id)) return setNotice('Esse vídeo já está aqui.');
     setBusy(true);
@@ -188,112 +218,174 @@ function VideosInner() {
     }
   };
 
+  const shown = filter === 'todos' ? videos : videos.filter((v) => v.status === filter);
+  const FILTERS: { key: 'todos' | StudyItem['status']; label: string }[] = [
+    { key: 'todos', label: 'Todos' },
+    { key: 'ativo', label: 'Na fila' },
+    { key: 'fila', label: 'Depois' },
+    { key: 'feito', label: 'Assistidos' },
+  ];
+
   return (
     <div className='full-height bg-base-100 text-base-content flex flex-col'>
-      <main
-        className='flex-1 overflow-y-auto px-4 pb-6'
-        style={{ paddingTop: 'max(env(safe-area-inset-top), 16px)' }}
-      >
-        <h1 className='mb-4 text-2xl font-bold'>Vídeos</h1>
+      <PageShell>
+        <PageHeader
+          eyebrow='ReadPro'
+          title='Vídeos'
+          subtitle='Sua biblioteca de aprendizado em vídeo.'
+        />
         {open && <Player key={open.id} item={open} onChange={replace} />}
 
         {user ? (
-          <div className='mb-2 flex gap-2'>
-            <input
-              className='input eink-bordered min-w-0 flex-1'
-              inputMode='url'
-              placeholder='Cole o link do YouTube ou TED'
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void add()}
-            />
-            <button
-              type='button'
-              className='btn btn-contrast'
-              disabled={busy || !link}
-              onClick={() => void add()}
-            >
-              {busy ? '…' : 'Salvar'}
-            </button>
-          </div>
-        ) : (
-          <button
-            type='button'
-            className='btn btn-contrast w-full'
-            onClick={() => router.push('/auth?redirect=/videos')}
-          >
-            Entrar na sua conta
-          </button>
-        )}
-        {notice && <p className='text-base-content/70 mb-3 text-sm'>{notice}</p>}
-        {loading && <p className='text-base-content/60 text-sm'>Carregando…</p>}
-        {error && <p className='text-error text-sm'>{error}</p>}
-        {!loading && user && videos.length === 0 && (
-          <p className='text-base-content/60 text-sm'>
-            No YouTube, toque em Compartilhar › Copiar link e cole aqui.
-          </p>
-        )}
-
-        <ul className='mt-3 flex flex-col gap-3'>
-          {videos.map((v) => (
-            <li key={v.id} className='eink-bordered bg-base-200 rounded-xl p-3'>
+          <Card className='mb-5'>
+            <p className='mb-2 text-sm font-semibold'>Adicionar vídeo</p>
+            <div className='flex gap-2'>
+              <input
+                className='input input-sm eink-bordered bg-base-100 min-w-0 flex-1'
+                inputMode='url'
+                placeholder='Cole o link do YouTube ou TED'
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && void add()}
+              />
               <button
                 type='button'
-                className='flex w-full items-center gap-3 text-left'
-                onClick={() => {
-                  router.push(`/videos?id=${v.id}`);
-                  window.scrollTo({ top: 0 });
-                }}
+                className={`btn btn-sm border-0 ${ACCENT_BG}`}
+                disabled={busy || !link}
+                onClick={() => void add()}
               >
-                {v.thumb ? (
-                  <img src={v.thumb} alt='' className='h-14 w-24 shrink-0 rounded object-cover' />
-                ) : (
-                  <span className='bg-base-300 h-14 w-24 shrink-0 rounded' />
-                )}
-                <span className='min-w-0 flex-1'>
-                  <span className='line-clamp-2 block text-sm font-medium'>{v.title}</span>
-                  <span className='text-base-content/60 block text-xs'>
-                    {[STATUS_LABEL[v.status], formatMinutes(v.duration_sec), v.trail]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </span>
+                {busy ? '…' : <LuPlus size={16} />}
               </button>
-              <div className='mt-2 flex justify-end gap-2'>
+            </div>
+            {notice && <p className='text-base-content/70 mt-2 text-xs'>{notice}</p>}
+          </Card>
+        ) : (
+          <EmptyState
+            Icon={LuPlay}
+            title='Entre na sua conta'
+            text='Seus vídeos ficam guardados nela.'
+          >
+            <button
+              type='button'
+              className={`btn w-full border-0 ${ACCENT_BG}`}
+              onClick={() => router.push('/auth?redirect=/videos')}
+            >
+              Entrar
+            </button>
+          </EmptyState>
+        )}
+
+        {loading && <p className='text-base-content/60 text-sm'>Carregando…</p>}
+        {error && <p className='text-error text-sm'>{error}</p>}
+
+        {!loading && user && videos.length === 0 && (
+          <EmptyState
+            Icon={LuPlay}
+            title='Sua videoteca está vazia'
+            text='No YouTube, toque em Compartilhar › Copiar link e cole acima. Ou comece por uma destas palestras:'
+          >
+            <ul className='flex flex-col gap-2 text-left'>
+              {SUGGESTIONS.map((sug) => (
+                <li key={sug.url}>
+                  <button
+                    type='button'
+                    disabled={busy}
+                    className='eink-bordered bg-base-100 flex w-full items-center gap-3 rounded-xl p-3 text-sm'
+                    onClick={() => void add(sug.url)}
+                  >
+                    <LuPlus size={16} className={ACCENT} />
+                    <span className='min-w-0 flex-1'>
+                      <span className='block font-medium'>{sug.title}</span>
+                      <span className='text-base-content/60 block text-xs'>{sug.by}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </EmptyState>
+        )}
+
+        {videos.length > 0 && (
+          <>
+            <div className='-mx-5 mb-4 flex gap-2 overflow-x-auto px-5'>
+              {FILTERS.map((f) => (
+                <Chip key={f.key} active={filter === f.key} onClick={() => setFilter(f.key)}>
+                  {f.label}
+                </Chip>
+              ))}
+            </div>
+            <SectionTitle right={`${shown.length}`}>Minha videoteca</SectionTitle>
+          </>
+        )}
+
+        <ul className='flex flex-col gap-4'>
+          {shown.map((v) => {
+            const pct = v.duration_sec ? Math.round((v.progress_sec / v.duration_sec) * 100) : 0;
+            return (
+              <li key={v.id} className='eink-bordered bg-base-200 overflow-hidden rounded-2xl'>
                 <button
                   type='button'
-                  className='btn btn-ghost btn-xs'
-                  onClick={() =>
-                    void removeItem(v.id).then(() =>
-                      setItems((all) => all.filter((x) => x.id !== v.id)),
-                    )
-                  }
+                  className='block w-full text-left'
+                  onClick={() => {
+                    router.push(`/videos?id=${v.id}`);
+                    window.scrollTo({ top: 0 });
+                  }}
                 >
-                  Apagar
+                  <div className='bg-base-300 relative w-full' style={{ aspectRatio: '16 / 9' }}>
+                    {v.thumb && <img src={v.thumb} alt='' className='h-full w-full object-cover' />}
+                    {v.duration_sec && (
+                      <span className='absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-xs text-white'>
+                        {formatMinutes(v.duration_sec)}
+                      </span>
+                    )}
+                    {pct > 0 && (
+                      <div className='absolute inset-x-0 bottom-0 h-1 bg-black/30'>
+                        <div className='h-full bg-[#2F7A66]' style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </div>
+                  <div className='px-3 pt-3'>
+                    <p className='line-clamp-2 font-medium leading-snug'>{v.title}</p>
+                    <p className='text-base-content/60 truncate text-xs'>
+                      {[v.subtitle, STATUS_LABEL[v.status], v.trail].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
                 </button>
-                {v.status !== 'ativo' && (
+                <div className='flex justify-end gap-1 px-2 pb-2'>
                   <button
                     type='button'
-                    className='btn btn-xs eink-bordered'
-                    onClick={() => setStatus(v, 'ativo')}
+                    className='btn btn-ghost btn-xs'
+                    onClick={() =>
+                      void removeItem(v.id).then(() =>
+                        setItems((all) => all.filter((x) => x.id !== v.id)),
+                      )
+                    }
                   >
-                    Estudar agora
+                    Apagar
                   </button>
-                )}
-                {v.status === 'ativo' && (
-                  <button
-                    type='button'
-                    className='btn btn-xs eink-bordered'
-                    onClick={() => setStatus(v, 'fila')}
-                  >
-                    Pausar
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
+                  {v.status === 'ativo' ? (
+                    <button
+                      type='button'
+                      className='btn btn-ghost btn-xs'
+                      onClick={() => setStatus(v, 'fila')}
+                    >
+                      Pausar
+                    </button>
+                  ) : (
+                    <button
+                      type='button'
+                      className={`btn btn-ghost btn-xs ${ACCENT}`}
+                      onClick={() => setStatus(v, 'ativo')}
+                    >
+                      Estudar agora
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
-      </main>
+      </PageShell>
       {swapFor && (
         <SwapPanel
           incoming={swapFor}
