@@ -1,0 +1,40 @@
+'use client';
+
+import clsx from 'clsx';
+import Link from 'next/link';
+import { MdHome, MdMenuBook, MdOndemandVideo, MdRoute } from 'react-icons/md';
+
+export type ReadProTab = 'hoje' | 'livros' | 'videos' | 'trilhas';
+
+const TABS: { key: ReadProTab; label: string; href: string; Icon: typeof MdHome }[] = [
+  { key: 'hoje', label: 'Hoje', href: '/hoje', Icon: MdHome },
+  { key: 'livros', label: 'Livros', href: '/library', Icon: MdMenuBook },
+  { key: 'videos', label: 'Vídeos', href: '/videos', Icon: MdOndemandVideo },
+  { key: 'trilhas', label: 'Trilhas', href: '/trilhas', Icon: MdRoute },
+];
+
+/** Barra de baixo do ReadPro, igual em todas as telas principais. */
+const ReadProTabBar: React.FC<{ active: ReadProTab }> = ({ active }) => (
+  <nav
+    aria-label='ReadPro'
+    className='border-base-300 bg-base-100 flex w-full shrink-0 border-t'
+    style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+  >
+    {TABS.map(({ key, label, href, Icon }) => (
+      <Link
+        key={key}
+        href={href}
+        aria-current={key === active ? 'page' : undefined}
+        className={clsx(
+          'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs',
+          key === active ? 'text-primary font-semibold' : 'text-base-content/60',
+        )}
+      >
+        <Icon size={24} />
+        {label}
+      </Link>
+    ))}
+  </nav>
+);
+
+export default ReadProTabBar;

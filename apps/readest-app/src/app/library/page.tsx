@@ -52,6 +52,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useThemeStore } from '@/store/themeStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLibraryStore } from '@/store/libraryStore';
+import ReadProTabBar from '@/components/readpro/TabBar';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { useLibraryRefresh } from './hooks/useLibraryRefresh';
@@ -2292,6 +2293,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         onClose={() => setShowImportPastedText(false)}
         onImport={handleImportPastedText}
       />
+      {!isSelectMode && <ReadProTabBar active='livros' />}
       <ClipSignInAlert />
       <Toast />
     </div>

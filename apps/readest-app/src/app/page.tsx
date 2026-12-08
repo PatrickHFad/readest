@@ -1,7 +1,8 @@
 'use client';
 
-import LibraryPage from './library/page';
+import HojePage from './hoje/page';
 
+// ReadPro: o app abre na tela Hoje; a estante fica na aba Livros (/library).
 export default function HomePage() {
-  return <LibraryPage />;
+  return <HojePage />;
 }
