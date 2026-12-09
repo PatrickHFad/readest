@@ -68,10 +68,14 @@ function Player({
   item,
   onChange,
   onQueue,
+  onFinish,
+  featured,
 }: {
   item: StudyItem;
   onChange: (i: StudyItem) => void;
   onQueue: (i: StudyItem, s: StudyItem["status"]) => void;
+  onFinish: (i: StudyItem) => void;
+  featured?: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [notes, setNotes] = useState(item.notes ?? "");
@@ -121,6 +125,11 @@ function Player({
 
   return (
     <div className="mb-6">
+      {featured && (
+        <p className={`mb-2 text-xs font-semibold uppercase ${ACCENT}`}>
+          Próximo da fila
+        </p>
+      )}
       {embed && (
         <div
           className="relative mb-3 w-full overflow-hidden rounded-xl bg-black"
@@ -154,11 +163,9 @@ function Player({
         <button
           type="button"
           className={`btn btn-sm flex-1 border-0 ${ACCENT_BG}`}
-          onClick={() =>
-            void updateItem(item.id, { status: "feito" }).then(onChange)
-          }
+          onClick={() => onFinish(item)}
         >
-          Terminei
+          {item.status === "feito" ? "Próximo" : "Terminei · próximo"}
         </button>
       </div>
       {item.status !== "feito" && (
@@ -216,7 +223,17 @@ function VideosInner() {
   const [filter, setFilter] = useState<Filter>("todos");
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const videos = items.filter((i) => i.kind === "video");
-  const open = videos.find((v) => v.id === openId);
+  // Próximo a assistir: primeiro o que já está na fila, depois o primeiro de
+  // "Depois", na ordem da lista; "não gostei" fica de fora.
+  const nextUp = (skip?: string) => {
+    const pool = videos.filter((v) => v.id !== skip && v.rating !== "nao");
+    return (
+      pool.find((v) => v.status === "ativo") ??
+      pool.find((v) => v.status === "fila")
+    );
+  };
+  const featured = openId ? undefined : nextUp();
+  const open = videos.find((v) => v.id === openId) ?? featured;
 
   const replace = (i: StudyItem) =>
     setItems((all) => all.map((x) => (x.id === i.id ? i : x)));
@@ -279,8 +296,41 @@ function VideosInner() {
     }
   };
 
+  // Ao abrir um vídeo de "Depois", ele entra na fila se houver lugar.
+  useEffect(() => {
+    if (!open || open.status !== "fila" || countActive(items) >= MAX_ACTIVE)
+      return;
+    void updateItem(open.id, { status: "ativo" })
+      .then(replace)
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open?.id]);
+
+  /** Marca como assistido, sobe o próximo para a fila e, se pedido, abre ele. */
+  const finish = async (item: StudyItem, go: boolean) => {
+    try {
+      if (item.status !== "feito")
+        replace(await updateItem(item.id, { status: "feito" }));
+      let next = nextUp(item.id);
+      const roomLeft =
+        countActive(items) - (item.status === "ativo" ? 1 : 0) < MAX_ACTIVE;
+      if (next?.status === "fila" && roomLeft) {
+        next = await updateItem(next.id, { status: "ativo" });
+        replace(next);
+      }
+      if (!go) return;
+      router.push(next ? `/videos?id=${next.id}` : "/videos");
+      window.scrollTo({ top: 0 });
+      setNotice(next ? `Próximo: ${next.title}` : "Fila zerada.");
+    } catch {
+      setNotice("Não deu para salvar agora.");
+    }
+  };
+
   const watched = (item: StudyItem) =>
-    setStatus(item, item.status === "feito" ? "fila" : "feito");
+    item.status === "feito"
+      ? setStatus(item, "fila")
+      : finish(item, item.id === open?.id);
 
   const del = async (item: StudyItem) => {
     if (confirmDel !== item.id) {
@@ -328,6 +378,8 @@ function VideosInner() {
             item={open}
             onChange={replace}
             onQueue={setStatus}
+            onFinish={(i) => void finish(i, true)}
+            featured={open === featured}
           />
         )}
 
