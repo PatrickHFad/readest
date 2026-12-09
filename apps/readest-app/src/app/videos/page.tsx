@@ -36,6 +36,7 @@ import {
   videoEmbedUrl,
   type StudyItem,
 } from "@/utils/readpro";
+import { youtubeQueueIds, youtubeSync } from "@/utils/readproYoutube";
 
 const SUGGESTIONS = [
   {
@@ -233,7 +234,43 @@ function VideosInner() {
   const [swapFor, setSwapFor] = useState<StudyItem | null>(null);
   const [filter, setFilter] = useState<Filter>("todos");
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [ytOn, setYtOn] = useState<boolean | null>(null);
   const videos = items.filter((i) => i.kind === "video");
+  const ytResult = params?.get("yt");
+
+  // Playlist "ReadPro" no YouTube: vê se está ligada; ao voltar do Google,
+  // manda para lá os vídeos que já estavam na fila.
+  useEffect(() => {
+    if (!user) return;
+    void youtubeSync("status").then((r) => setYtOn(!!r?.connected));
+  }, [user]);
+  const ytSynced = useRef(false);
+  useEffect(() => {
+    if (!ytResult || loading || ytSynced.current) return;
+    ytSynced.current = true;
+    if (ytResult !== "ok")
+      return setNotice("O YouTube não foi ligado. Tente de novo quando quiser.");
+    setNotice("YouTube ligado. Mandando a fila para a playlist ReadPro…");
+    void youtubeSync("add", youtubeQueueIds(items)).then((r) =>
+      setNotice(
+        r?.connected
+          ? "Pronto: a fila está na playlist ReadPro do YouTube."
+          : "Não deu para mandar a fila ao YouTube agora.",
+      ),
+    );
+  }, [ytResult, loading, items]);
+  const ytSend = (
+    action: "add" | "remove",
+    item: Pick<StudyItem, "provider" | "video_id">,
+  ) => {
+    if (ytOn && item.provider === "youtube" && item.video_id)
+      void youtubeSync(action, [item.video_id]);
+  };
+  const connectYoutube = async () => {
+    const r = await youtubeSync("connect");
+    if (r?.url) window.location.href = r.url;
+    else setNotice("Não deu para abrir o YouTube agora.");
+  };
   // Próximo a assistir: primeiro o que já está na fila, depois o primeiro de
   // "Depois", na ordem da lista; "não gostei" fica de fora.
   const nextUp = (skip?: string) => {
@@ -273,6 +310,7 @@ function VideosInner() {
         status: countActive(items) < MAX_ACTIVE ? "ativo" : "fila",
       });
       setItems((all) => [item, ...all]);
+      ytSend("add", item);
       setLink("");
       setNotice(
         item.status === "ativo"
@@ -320,8 +358,10 @@ function VideosInner() {
   /** Marca como assistido, sobe o próximo para a fila e, se pedido, abre ele. */
   const finish = async (item: StudyItem, go: boolean, done = true) => {
     try {
-      if (done && item.status !== "feito")
+      if (done && item.status !== "feito") {
         replace(await updateItem(item.id, { status: "feito" }));
+        ytSend("remove", item);
+      }
       let next = nextUp(item.id);
       const roomLeft =
         countActive(items) - (done && item.status === "ativo" ? 1 : 0) <
@@ -339,10 +379,11 @@ function VideosInner() {
     }
   };
 
-  const watched = (item: StudyItem) =>
-    item.status === "feito"
-      ? setStatus(item, "fila")
-      : finish(item, item.id === open?.id);
+  const watched = (item: StudyItem) => {
+    if (item.status !== "feito") return finish(item, item.id === open?.id);
+    ytSend("add", item);
+    return setStatus(item, "fila");
+  };
 
   const del = async (item: StudyItem) => {
     if (confirmDel !== item.id) {
@@ -354,6 +395,7 @@ function VideosInner() {
     try {
       await removeItem(item.id);
       setItems((all) => all.filter((x) => x.id !== item.id));
+      ytSend("remove", item);
     } catch {
       setNotice("Não deu para apagar agora.");
     }
@@ -419,6 +461,20 @@ function VideosInner() {
             </div>
             {notice && (
               <p className="text-base-content/70 mt-2 text-xs">{notice}</p>
+            )}
+            {ytOn === false && (
+              <button
+                type="button"
+                className="text-base-content/70 mt-2 text-xs underline"
+                onClick={() => void connectYoutube()}
+              >
+                Baixar no YouTube Premium: ligar a playlist ReadPro
+              </button>
+            )}
+            {ytOn && (
+              <p className="text-base-content/60 mt-2 text-xs">
+                Os vídeos do YouTube também vão para a sua playlist ReadPro.
+              </p>
             )}
           </Card>
         ) : (
