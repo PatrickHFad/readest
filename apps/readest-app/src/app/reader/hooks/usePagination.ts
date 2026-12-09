@@ -384,7 +384,14 @@ export const usePagination = (
               windowY: msg.data.windowY,
             });
             if (!consumed) {
-              if (viewSettings.disableClick || isCenterZone(clientX, zoneStartX, zoneWidth)) {
+              // ReadPro: em rolagem, livro de texto avança só arrastando; o toque
+              // em qualquer lugar apenas mostra ou esconde os menus.
+              const tapOnlyToggles = viewSettings.scrolled && !bookData.isFixedLayout;
+              if (
+                viewSettings.disableClick ||
+                tapOnlyToggles ||
+                isCenterZone(clientX, zoneStartX, zoneWidth)
+              ) {
                 // A page-filling image/table leaves nowhere else to tap for
                 // its viewer, so the center opens it (#6424). Only media
                 // from the reader's own handlers, which post from this window.
@@ -519,7 +526,12 @@ export const usePagination = (
       const viewRect = containerRef.current?.getBoundingClientRect();
       if (!viewSettings || !viewRect) return;
       const { zoneStartX, zoneCenterX, zoneWidth } = getClickZone(clientX, viewRect, 1);
-      if (viewSettings.disableClick || isCenterZone(clientX, zoneStartX, zoneWidth)) {
+      const tapOnlyToggles = viewSettings.scrolled && !bookData.isFixedLayout;
+      if (
+        viewSettings.disableClick ||
+        tapOnlyToggles ||
+        isCenterZone(clientX, zoneStartX, zoneWidth)
+      ) {
         setHoveredBookKey(hoveredBookKey ? null : bookKey);
         return;
       }
