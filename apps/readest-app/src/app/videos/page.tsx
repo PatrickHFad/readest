@@ -69,12 +69,14 @@ function Player({
   onChange,
   onQueue,
   onFinish,
+  onSkip,
   featured,
 }: {
   item: StudyItem;
   onChange: (i: StudyItem) => void;
   onQueue: (i: StudyItem, s: StudyItem["status"]) => void;
   onFinish: (i: StudyItem) => void;
+  onSkip: (i: StudyItem) => void;
   featured?: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -168,6 +170,15 @@ function Player({
           {item.status === "feito" ? "Próximo" : "Terminei · próximo"}
         </button>
       </div>
+      {item.status !== "feito" && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-xs mb-1"
+          onClick={() => onSkip(item)}
+        >
+          Pular (continua na fila)
+        </button>
+      )}
       {item.status !== "feito" && (
         <button
           type="button"
@@ -307,13 +318,14 @@ function VideosInner() {
   }, [open?.id]);
 
   /** Marca como assistido, sobe o próximo para a fila e, se pedido, abre ele. */
-  const finish = async (item: StudyItem, go: boolean) => {
+  const finish = async (item: StudyItem, go: boolean, done = true) => {
     try {
-      if (item.status !== "feito")
+      if (done && item.status !== "feito")
         replace(await updateItem(item.id, { status: "feito" }));
       let next = nextUp(item.id);
       const roomLeft =
-        countActive(items) - (item.status === "ativo" ? 1 : 0) < MAX_ACTIVE;
+        countActive(items) - (done && item.status === "ativo" ? 1 : 0) <
+        MAX_ACTIVE;
       if (next?.status === "fila" && roomLeft) {
         next = await updateItem(next.id, { status: "ativo" });
         replace(next);
@@ -379,6 +391,7 @@ function VideosInner() {
             onChange={replace}
             onQueue={setStatus}
             onFinish={(i) => void finish(i, true)}
+            onSkip={(i) => void finish(i, true, false)}
             featured={open === featured}
           />
         )}
