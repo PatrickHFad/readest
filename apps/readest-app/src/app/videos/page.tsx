@@ -242,7 +242,10 @@ function VideosInner() {
   // manda para lá os vídeos que já estavam na fila.
   useEffect(() => {
     if (!user) return;
-    void youtubeSync("status").then((r) => setYtOn(!!r?.connected));
+    // Sem a chave do Google no servidor, nem mostra o botão de ligar.
+    void youtubeSync("status").then((r) =>
+      setYtOn(r?.connected ? true : r?.available ? false : null),
+    );
   }, [user]);
   const ytSynced = useRef(false);
   useEffect(() => {

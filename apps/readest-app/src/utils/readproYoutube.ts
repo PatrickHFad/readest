@@ -43,7 +43,7 @@ export type YoutubeAction = 'status' | 'connect' | 'add' | 'remove';
 export const youtubeSync = async (
   action: YoutubeAction,
   videoIds: string[] = [],
-): Promise<{ connected?: boolean; url?: string } | null> => {
+): Promise<{ connected?: boolean; available?: boolean; url?: string } | null> => {
   try {
     const token = await getAccessToken();
     if (!token) return null;

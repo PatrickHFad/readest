@@ -20,6 +20,7 @@ import { useBookDataStore } from '@/store/bookDataStore';
 import { getBookProgress, useBookProgress } from '@/store/readerProgressStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useReaderStore } from '@/store/readerStore';
+import { markPopupPress } from '@/utils/popupPress';
 import { useNotebookStore } from '@/store/notebookStore';
 import { useSidebarStore } from '@/store/sidebarStore';
 import { useDictionaryDockStore } from '@/store/dictionaryDockStore';
@@ -288,6 +289,18 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     },
     [],
   );
+  // A touch on the selection menu: freeze the selected range before iOS Safari
+  // collapses it (the live range would collapse with it), and keep the menu.
+  useEffect(() => {
+    const onPress = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      if (!(e.target as Element | null)?.closest?.('.selection-popup, .highlight-options')) return;
+      markPopupPress();
+      setSelectionState((s) => (s ? { ...s, range: s.range.cloneRange() } : s));
+    };
+    document.addEventListener('pointerdown', onPress, true);
+    return () => document.removeEventListener('pointerdown', onPress, true);
+  }, []);
   const [contentEpoch, setContentEpoch] = useState(0);
   const [showAnnotPopup, setShowAnnotPopup] = useState(false);
   const [showDictionaryPopup, setShowDictionaryPopup] = useState(false);

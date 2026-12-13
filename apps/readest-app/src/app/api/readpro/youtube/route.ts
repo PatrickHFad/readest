@@ -23,7 +23,8 @@ export async function POST(req: Request) {
     .eq('user_id', user.id)
     .maybeSingle();
 
-  if (body.action === 'status') return NextResponse.json({ connected: !!row?.refresh_token });
+  if (body.action === 'status')
+    return NextResponse.json({ connected: !!row?.refresh_token, available: !!ytConfig().clientId });
 
   if (body.action === 'connect') {
     const { clientId } = ytConfig();

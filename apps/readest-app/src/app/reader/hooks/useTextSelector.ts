@@ -45,6 +45,7 @@ import {
   toWindowPoint,
 } from '../utils/crossDocSelection';
 import { toParentViewportPoint } from '../utils/annotatorUtil';
+import { recentPopupPress } from '@/utils/popupPress';
 import {
   detectMediaTarget,
   getContextMenuImage,
@@ -1296,6 +1297,9 @@ export const useTextSelector = (
       }
       makeSelection(sel, index, false, false, null, wordGesture);
     } else {
+      // A tap on the selection menu (iOS Safari) clears the selection first:
+      // keep the menu so the tapped tool still gets the selection.
+      if (recentPopupPress()) return;
       // Selection cleared (e.g. clicking outside the selection).
       // Dismiss immediately on all platforms; invalidate pending text extraction.
       selectionPublicationId.current++;
